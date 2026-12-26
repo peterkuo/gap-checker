@@ -62,3 +62,11 @@ node tools/preview.mjs
 - 無頭 Edge CDP E2E 驗證（含 `concurrency-gate`）：PASS（頁首 `v001 · Beta` 與 `by TaiOne`、範例載入精準 27 檔／12 缺號／1 重複／3 異常、摺疊區間 `#007–010`/`#0104–0105`/`#0006–0008`、建議檔名切換、KPI 篩選、TXT/CSV/複製、「？」分享／`#feedback`／`activeVersion`、`zh-TW`／`de`／`ar` RTL、`1280x800` 與 `390x844` 零溢位與全部可見按鈕 ≥ 44px＋Hit-Test、貼上／清空、`file://` 實開 `offline.html`，0 errors）。
 - 待實機驗收：iOS / iPadOS Safari 與 Android Chrome 加入主畫面、頂端安全區清晰度、拖放含超過 100 檔多層子資料夾。
 - 轉正前待辦：補齊其餘 16 語系完整產品 UI 翻譯、通過 5 角色黑盒假人驗貨（Persona QA）、移除 `Beta` 標記並編下一版 `v002`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T15:16:29.888Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/gap-checker（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/gap-checker/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs gap-checker --sync --queue` 投遞至 `webApps` 待合批收錄。
