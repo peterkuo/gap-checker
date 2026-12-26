@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const GapEngine = createRequire(import.meta.url)('../engine.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -155,7 +156,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', hasActiveWork:() => busy,
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -344,4 +345,70 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('GapEngine detects multi-prefix sequences, folds gap ranges, flags duplicates and outliers', () => {
+  const report = GapEngine.analyzeFiles(GapEngine.SAMPLE_LIST);
+  assert.equal(report.ignoredNoiseCount, 2);
+  assert.equal(report.groupCount, 3);
+  assert.equal(report.totalDuplicates, 1);
+  assert.equal(report.outlierCount, 3);
+
+  const comic = report.groups.find(g => g.dir === 'Comics');
+  assert.ok(comic);
+  assert.equal(comic.missingCount, 6);
+  assert.deepEqual(comic.missingTags, ['#003', '#007–010', '#015']);
+  assert.equal(comic.inconsistentPadding, true);
+  assert.equal(comic.duplicateCount, 1);
+
+  const photo = report.groups.find(g => g.dir === 'Photos');
+  assert.ok(photo);
+  assert.deepEqual(photo.missingTags, ['#0104–0105']);
+
+  const inv = report.groups.find(g => g.dir === 'Invoices');
+  assert.ok(inv);
+  assert.deepEqual(inv.missingTags, ['#0003', '#0006–0008']);
+});
+
+test('GapEngine supports start-from-1, large range arithmetic without OOM, TV episode pattern, and no-dir grouping', () => {
+  const fromOne = GapEngine.analyzeFiles('EP003.mp4\nEP004.mp4\nEP006.mp4', { rangeStart: 'one' });
+  assert.deepEqual(fromOne.groups[0].missingTags, ['#001–002', '#005']);
+
+  const huge = GapEngine.analyzeFiles('IMG_0001.jpg\nIMG_100000000.jpg');
+  assert.equal(huge.totalMissing, 99999998);
+  assert.deepEqual(huge.groups[0].missingRanges, [{ start: 2, end: 99999999, count: 99999998 }]);
+
+  const tv = GapEngine.analyzeFiles('S01E01.mkv\nS01E02.mkv\nS01E04.mkv');
+  assert.equal(tv.groupCount, 1);
+  assert.equal(tv.groups[0].template, 'S01E{##}.mkv');
+  assert.deepEqual(tv.groups[0].missingTags, ['#03']);
+
+  const flat = GapEngine.analyzeFiles('A/IMG_001.jpg\nB/IMG_003.jpg', { groupByDir: false });
+  assert.equal(flat.groupCount, 1);
+  assert.deepEqual(flat.groups[0].missingTags, ['#002']);
+
+  const noNoiseFilter = GapEngine.analyzeFiles('a/.DS_Store\na/Thumbs.db', { ignoreNoise: false });
+  assert.equal(noNoiseFilter.ignoredNoiseCount, 0);
+  assert.equal(noNoiseFilter.outlierCount, 2);
+});
+
+test('GapEngine exports TXT and safe CSV with UTF-8 BOM and formula-injection guard', () => {
+  const report = GapEngine.analyzeFiles('=cmd|01.jpg\n=cmd|03.jpg\n+evil.txt');
+  const txt = GapEngine.formatReportText(report);
+  assert.match(txt, /#02/);
+  const csv = GapEngine.formatReportCsv(report);
+  assert.ok(csv.startsWith('\uFEFFGroup,Folder,Type,RangeOrNumber,Count,FileName,Note'));
+  assert.match(csv, /'=cmd\|/);
+  assert.match(csv, /'\+evil\.txt/);
+});
+
+test('GapEngine never throws on empty or bizarre inputs and preserves feedback whitelist in offline.html', () => {
+  const empty = GapEngine.analyzeFiles('   \n\n  \n');
+  assert.equal(empty.totalFiles, 0);
+  assert.equal(empty.groupCount, 0);
+  const quoted = GapEngine.analyzeFiles('"C:\\\\Photos\\\\DSC_0001.JPG"\n"C:\\\\Photos\\\\DSC_0003.JPG"');
+  assert.equal(quoted.totalMissing, 1);
+  assert.match(read('app.js'), /webkitGetAsEntry/);
+  assert.doesNotMatch(read('app.js'), /FileReader|\.text\(\)|arrayBuffer\(\)/);
+  assert.match(read('offline.html'), /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?/);
 });

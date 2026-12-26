@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="gap-checker — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="Gap Checker — find missing, duplicate, and non-sequential file numbers locally from folder drops or pasted lists. Zero uploads, offline-ready.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="gap-checker">
-  <meta property="og:description" content="gap-checker — a simple offline counter for phones, tablets and desktops.">
-  <title>gap-checker</title>
+  <meta property="og:title" content="Gap Checker">
+  <meta property="og:description" content="Find missing, duplicate, and non-sequential file numbers locally from folders or pasted lists. Zero uploads, offline-ready.">
+  <title>Gap Checker</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./engine.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,24 +26,202 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">gap-checker</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="6.5" x2="20" y2="6.5"/>
+            <line x1="4" y1="12" x2="9" y2="12"/>
+            <line x1="15" y1="12" x2="20" y2="12"/>
+            <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+            <line x1="4" y1="17.5" x2="20" y2="17.5"/>
+          </svg>
+        </span>
+        <strong id="appTitle" data-text="appTitle">Gap Checker</strong>
+        <span class="meta-inline" dir="ltr">
+          <small id="version">v001 · Beta</small>
+          <small class="author-tag">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section class="input-panel" aria-labelledby="dropTitle">
+      <div id="dropZone" class="drop-zone" role="region" aria-describedby="dropHint">
+        <div class="drop-copy">
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+              <path d="M12 10.5v5M9.5 13 12 10.5 14.5 13"/>
+            </svg>
+          </div>
+          <div>
+            <h1 id="dropTitle" data-text="dropTitle">Drop folder or files to inspect</h1>
+            <p id="dropHint" class="subtle" data-text="dropHint">Reads filenames only. Zero uploads, never opens file contents.</p>
+          </div>
+        </div>
+        <div class="input-actions">
+          <button id="pickFolder" type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+            </svg>
+            <span data-text="pickFolder">Folder</span>
+          </button>
+          <button id="pickFiles" type="button" class="btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <path d="M14 2v6h6"/>
+            </svg>
+            <span data-text="pickFiles">Files</span>
+          </button>
+          <button id="togglePaste" type="button" class="btn" aria-expanded="false" aria-controls="pasteBox">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="3" width="8" height="4" rx="1"/>
+              <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+              <line x1="8" y1="16" x2="13" y2="16"/>
+            </svg>
+            <span data-text="pasteToggle">Paste list</span>
+          </button>
+          <button id="loadSample" type="button" class="btn btn-quiet">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/>
+              <path d="m13 6 6 6-6 6"/>
+            </svg>
+            <span data-text="loadSample">Try sample</span>
+          </button>
+        </div>
+        <input id="folderInput" type="file" webkitdirectory multiple hidden>
+        <input id="filesInput" type="file" multiple hidden>
+      </div>
+
+      <div id="pasteBox" class="paste-box" hidden>
+        <label for="pasteArea" class="paste-label" data-text="pasteLabel">One filename or path per line</label>
+        <textarea id="pasteArea" rows="6" spellcheck="false" autocomplete="off" data-placeholder="pastePlaceholder" placeholder="IMG_0001.jpg&#10;IMG_0002.jpg&#10;IMG_0004.jpg"></textarea>
+        <div class="paste-footer">
+          <span id="scanHint" class="subtle" data-text="pasteHint">Updates automatically as you paste or edit.</span>
+          <button id="applyPaste" type="button" class="btn btn-primary btn-sm" data-text="checkNow">Check list</button>
+        </div>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <section id="resultsSection" class="results-section" aria-live="polite" hidden>
+      <div class="kpi-grid" role="tablist" aria-label="Summary filter">
+        <button id="kpiAll" type="button" class="kpi-card is-active" data-filter="all" role="tab" aria-selected="true">
+          <span class="kpi-label" data-text="statFiles">Files</span>
+          <output id="statFiles" class="kpi-value" dir="ltr">0</output>
+          <span id="statGroups" class="kpi-sub"></span>
+        </button>
+        <button id="kpiMissing" type="button" class="kpi-card is-missing" data-filter="missing" role="tab" aria-selected="false">
+          <span class="kpi-label" data-text="statMissing">Missing</span>
+          <output id="statMissing" class="kpi-value" dir="ltr">0</output>
+          <span id="statMissingSub" class="kpi-sub"></span>
+        </button>
+        <button id="kpiDuplicates" type="button" class="kpi-card is-dup" data-filter="duplicates" role="tab" aria-selected="false">
+          <span class="kpi-label" data-text="statDuplicates">Duplicates</span>
+          <output id="statDuplicates" class="kpi-value" dir="ltr">0</output>
+          <span id="statDupSub" class="kpi-sub"></span>
+        </button>
+        <button id="kpiOutliers" type="button" class="kpi-card is-outlier" data-filter="outliers" role="tab" aria-selected="false">
+          <span class="kpi-label" data-text="statOutliers">Unmatched</span>
+          <output id="statOutliers" class="kpi-value" dir="ltr">0</output>
+          <span id="statOutlierSub" class="kpi-sub"></span>
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="seg-group" role="group" aria-label="Display mode">
+            <button id="modeTags" type="button" class="seg-btn is-active" aria-pressed="true" data-text="modeNumbers">#042</button>
+            <button id="modeNames" type="button" class="seg-btn" aria-pressed="false" data-text="modeFilenames">Filename</button>
+          </div>
+          <label class="inline-select">
+            <span class="sr-only" data-text="rangeStartLabel">Start from</span>
+            <select id="quickRange" aria-label="Sequence start">
+              <option value="auto" data-text="rangeAuto">From min</option>
+              <option value="one" data-text="rangeOne">From 1</option>
+              <option value="zero" data-text="rangeZero">From 0</option>
+            </select>
+          </label>
+        </div>
+        <div class="toolbar-right">
+          <button id="copyReport" type="button" class="btn btn-sm">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2"/>
+              <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+            </svg>
+            <span data-text="copy">Copy</span>
+          </button>
+          <button id="exportTxt" type="button" class="btn btn-sm">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11m0 0-4-4m4 4 4-4"/>
+              <path d="M4 19h16"/>
+            </svg>
+            <span dir="ltr">TXT</span>
+          </button>
+          <button id="exportCsv" type="button" class="btn btn-sm">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11m0 0-4-4m4 4 4-4"/>
+              <path d="M4 19h16"/>
+            </svg>
+            <span dir="ltr">CSV</span>
+          </button>
+          <span class="toolbar-divider" aria-hidden="true"></span>
+          <button id="clearAll" type="button" class="btn btn-sm btn-danger-ghost" data-text="clear">Clear</button>
+        </div>
+      </div>
+
+      <p id="noiseNotice" class="noise-notice" hidden></p>
+      <div id="resultsList" class="results-list"></div>
+    </section>
+
+    <section id="emptyState" class="empty-note">
+      <p data-text="emptyReady">Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.</p>
+    </section>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" type="submit" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-share">
+      <button id="shareBtn" type="button" class="btn btn-share">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"/>
+          <path d="m7.5 7.5 4.5-4.5 4.5 4.5"/>
+          <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+        </svg>
+        <span data-text="shareTool">Share this tool</span>
+      </button>
+    </div>
+
+    <section class="settings-block" aria-labelledby="settingsHeading">
+      <h3 id="settingsHeading" data-text="settingsTitle">Options</h3>
+      <label class="toggle-row">
+        <input id="optIgnoreNoise" type="checkbox" checked>
+        <span data-text="optIgnoreNoise">Ignore system files (.DS_Store, Thumbs.db, desktop.ini)</span>
+      </label>
+      <label class="toggle-row">
+        <input id="optGroupByDir" type="checkbox" checked>
+        <span data-text="optGroupByDir">Group each subfolder separately</span>
+      </label>
+      <label class="toggle-row">
+        <input id="optShowNames" type="checkbox">
+        <span data-text="optShowNames">Show suggested filenames instead of #042 by default</span>
+      </label>
+    </section>
+
+    <section class="privacy-block">
+      <h3 data-text="privacyTitle">Privacy &amp; how it works</h3>
+      <p data-text="privacyBody"></p>
+      <p data-text="howItWorks"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>

@@ -1,41 +1,64 @@
 # gap-checker 接手紀錄
 
+> 狀態：**已完成本機交付與驗收，待 GH 發布員統一建倉發布**（`v001 · Beta`，本機 `main` 分支，尚無遠端儲存庫）。
+
+## 目標與使用情境
+
+- 獨立純靜態 Web App「檔案缺號檢查器（File Sequence Gap Checker，`gap-checker`）」，解決下載數千集漫畫、連號相片、發票／劇集序號時難以肉眼查出漏號與重號的痛點。
+- 支援拖放整個資料夾（含子資料夾，迴圈讀完 `readEntries()`）、拖放／選取多檔、或貼上檔名清單，自動偵測多組前綴與補零流水號模式，毫秒計算並摺疊缺號區間（如 `#042`、`#105–108`），同步標出重複編號、補零不一致與非連號異常檔名，支援一鍵複製及匯出 TXT / CSV（UTF-8 BOM + CSV 公式注入防護），並內建一鍵載入範例清單。
+- 通用型工具（非硬地區限定，無 `data-region`），全裝置適用（桌機拖放為主，手機支援多檔選取與貼上清單，按鈕 ≥ 44×44px）。
+
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- 查核日期：2026-12-26。已唯讀檢視 `C:\projects\webApp\AGENTS.md`、`webapp-kit/AGENTS.md`、`webapp-kit/START.md`、`webapp-kit/publishing.md`、`webapp-kit/languages.md`、`webapp-kit/docs/TASTE.md`。
+- 使用者明確授權全自動本機建置、驗收、`git commit`、登記 Local 清單、釋放鎖與對話自動歸檔，並要求嚴守新 App 首發 GH 單線解耦（不建倉、不推送、不啟用 Pages、不排隊 `gh-throttle`）。
+- 分享按鈕依 R053 收在「？」說明頁頂端；「？」底部保留低調 `#feedback` 許願箱連結（`?app=gap-checker&v=v001&lang=...`）。
+- Beta 標記：`v001 · Beta`（`version.js` 維持 `const RELEASE = 'v001';`）；首版提供完整 `en` 與 `zh-TW` 介面，其餘 16 語系安全回退英文 UI；`tools/directory-names.json` 已填齊 18 語系簡短在地名稱。
 
-## 預覽編號
+## 檔案分工、資料保存、版本與快取機制
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- `index.html`：語意化主頁與「？」說明／設定 Dialog，保留 `<!-- web:head -->`、`<!-- web:install -->`、`#feedback` 與 `by TaiOne` 同列純文字署名。
+- `style.css`：無印良品紙白＋深森綠文書美學、`--top-gap` 安全區、等寬數字防抖動、桌機與手機 RWD、RTL 相容、高對比 AA。
+- `engine.js`：無依賴純演算法模組（路徑正規化、多組前綴＋補零模式推論、O(n log n) 區間摺疊、超大間距防 OOM、重複編號／補零提示／異常檔名、系統雜訊過濾、TXT／CSV 匯出與 CSV 公式防護、範例資料）。
+- `app.js`：拖放資料夾遞迴（僅讀檔名，禁用 `FileReader` / `.text()` / `.arrayBuffer()`）、多檔選取、貼上防抖、結果篩選、複製／匯出下載、設定持久化（`gap-checker.prefs` 與 `gap-checker.language`，含損毀 JSON 容錯）。
+- `locales.js`：18 語系完整字典無缺鍵（`en`、`zh-TW` 完整翻譯，其餘 16 語系基礎字典保留並回退英文產品文案）。
+- `sw.js`：已納入 `./engine.js`，維持瀏覽器自動查版與主畫面手動更新快取隔離。
+- `tools/icons.mjs`：客製深森綠幾何圖示（三條連號橫條＋中央缺號暖色圓點），已產生 `icons/app-180.png`、`192.png`、`512.png`。
+- `offline.html`：由 `tools/offline.mjs` 建置，含內嵌 JS/CSS/LICENSE 與 `#feedback` 連結，零外部 CDN。
 
-## 歷史版本
+## 單檔離線版產生與驗收、授權和素材來源
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- 授權：MIT License（© 2026 TaiOne），無第三方執行期套件或外部字型／CDN；圖示由 `tools/icons.mjs` 程式繪製。
+- `offline.html` 與來源同步，`tools/verify.mjs` 僅放行精確前綴 `https://peterkuo.github.io/webApps/feedback/`。
+- `site.js` 統計端點保留 `https://taione.goatcounter.com/count?p=/gap-checker/&t=gap-checker&rnd=...`，僅正式站連線可見時觸發一次。
 
-## 正式站瀏覽統計
+## 共用測試清單與 GH 公開目錄狀態
 
-- 使用 taione 的 GoatCounter，限定正式站 /gap-checker/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- `tools/directory-names.json`：已填齊 18 語系簡短在地名稱並通過 `validateDirectoryNames()`。
+- Local `catalog.mjs --add gap-checker`：於本次交付完成登記。
+- GitHub 儲存庫／Pages／`webApps` 公開目錄：**尚未建立／未發布**，待「GH 發布員」單線排隊接手：
+  - 預期儲存庫：`peterkuo/gap-checker`（公開）
+  - 預期分支／Pages 來源：`main` 根目錄
+  - 預期正式網址：`https://peterkuo.github.io/gap-checker/`
+  - 英文 About：`Local, offline-ready file sequence gap checker to spot missing, duplicate, and non-sequential file numbers.`
+  - 公開清單標記：低調 `Beta` 標籤，無 `data-region`（通用型工具）
 
-## 共用測試清單
+## 本機預覽、測試與驗收指令
 
-依 webapp-kit 的 publishing.md 把 gap-checker 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+```sh
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs gap-checker
+node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs gap-checker
+node tools/preview.mjs
+```
 
-## GitHub 公開目錄與頂端驗收
+## 已測項目與結果、待辦
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- `node tools/prepare-preview.mjs`：PASS（`Preview v001`，`offline.html` 與來源同步）。
+- `node --test tools/verify.mjs`：PASS（23/23，0 fail，0 skipped；含 18 語 `directory-names.json`、離線單檔 `#feedback` 白名單與 `GapEngine` 演算法／CSV 注入防護測試）。
+- `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs gap-checker`：PASS（0 error(s), 0 warn(s)）。
+- `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs gap-checker --wait 120`：PASS（5/5 gates）。
+- 無頭 Edge CDP E2E 驗證（含 `concurrency-gate`）：PASS（頁首 `v001 · Beta` 與 `by TaiOne`、範例載入精準 27 檔／12 缺號／1 重複／3 異常、摺疊區間 `#007–010`/`#0104–0105`/`#0006–0008`、建議檔名切換、KPI 篩選、TXT/CSV/複製、「？」分享／`#feedback`／`activeVersion`、`zh-TW`／`de`／`ar` RTL、`1280x800` 與 `390x844` 零溢位與全部可見按鈕 ≥ 44px＋Hit-Test、貼上／清空、`file://` 實開 `offline.html`，0 errors）。
+- 待實機驗收：iOS / iPadOS Safari 與 Android Chrome 加入主畫面、頂端安全區清晰度、拖放含超過 100 檔多層子資料夾。
+- 轉正前待辦：補齊其餘 16 語系完整產品 UI 翻譯、通過 5 角色黑盒假人驗貨（Persona QA）、移除 `Beta` 標記並編下一版 `v002`。

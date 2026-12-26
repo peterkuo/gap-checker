@@ -70,7 +70,7 @@
       render();
     }
   }
-  document.getElementById('activeVersion').textContent = RELEASE;
+  document.getElementById('activeVersion').textContent = typeof displayVersion === 'function' ? displayVersion() : RELEASE;
   panel.addEventListener('toggle',load);
   more.onclick = () => {
     expanded = true;

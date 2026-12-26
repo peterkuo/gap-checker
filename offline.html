@@ -4,99 +4,1058 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="gap-checker — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="Gap Checker — find missing, duplicate, and non-sequential file numbers locally from folder drops or pasted lists. Zero uploads, offline-ready.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="gap-checker">
-  <meta property="og:description" content="gap-checker — a simple offline counter for phones, tablets and desktops.">
-  <title>gap-checker</title>
+  <meta property="og:title" content="Gap Checker">
+  <meta property="og:description" content="Find missing, duplicate, and non-sequential file numbers locally from folders or pasted lists. Zero uploads, offline-ready.">
+  <title>Gap Checker</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
+:root {
+  --bg: #f4f2ec;
+  --surface: #fffefb;
+  --surface-muted: #eeece4;
+  --ink: #222c26;
+  --ink-soft: #546159;
+  --accent: #2f5244;
+  --accent-ink: #ffffff;
+  --line: #dcd9cf;
+  --line-strong: #c9c5b8;
+  --miss: #a63d34;
+  --miss-bg: #fbf1ef;
+  --miss-line: #ebd1cd;
+  --dup: #8f5c14;
+  --dup-bg: #fcf6e9;
+  --dup-line: #eadab8;
+  --out: #3f5568;
+  --out-bg: #f0f4f7;
+  --out-line: #cfdbe5;
+  --ok: #295e46;
+  --ok-bg: #edf5f0;
+  --ok-line: #c7dfd0;
+  --radius: 12px;
+  --radius-sm: 9px;
+  --tap-min: 44px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
 /* Keep the backdrop full-bleed and the header below the upper blur. */
 :root { --top-gap: 40px }
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
 }
 @media (max-height: 500px) {
   :root { --top-gap: 28px }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:max(7.4rem,112px); max-width:none; white-space:nowrap }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: var(--bg);
+}
+
+main {
+  width: min(100%, 60rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--bg);
+  flex: 0 0 auto;
+}
+
+.brand-row strong {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.meta-inline {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.author-tag {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+}
+
+button:hover, select:hover, #offline:hover {
+  border-color: var(--line-strong);
+  background: #faf9f3;
+}
+
+button:active {
+  transform: translateY(1px);
+  background: var(--surface-muted);
+}
+
+:focus-visible {
+  outline: 3px solid #246454;
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 46vw;
+  font-size: 0.94rem;
+  padding-inline: 10px;
+}
+
+#help {
+  width: var(--tap-min);
+  padding: 0;
+  font-weight: 650;
+  background: var(--surface-muted);
+}
+
+/* Input panel */
+.input-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drop-zone {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 12px;
+  padding: 20px 18px;
+  background: #faf8f2;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.drop-zone.is-dragover {
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--ok-bg);
+}
+
+.drop-copy {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.drop-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.drop-copy h1 {
+  margin: 0 0 2px;
+  font-size: clamp(1.05rem, 2.3vw, 1.24rem);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.subtle {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.input-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.95rem;
+  font-weight: 560;
+  min-height: 46px;
+  padding: 8px 14px;
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-primary:hover {
+  background: #264438;
+  border-color: #264438;
+}
+
+.btn-primary:active {
+  background: #1e372d;
+}
+
+.btn-quiet {
+  background: var(--surface-muted);
+  border-color: transparent;
+}
+
+.btn-quiet:hover {
+  background: #e4e1d7;
+  border-color: var(--line);
+}
+
+.btn-sm {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--miss);
+}
+
+.btn-danger-ghost:hover {
+  background: var(--miss-bg);
+  border-color: var(--miss-line);
+}
+
+.btn-share {
+  width: 100%;
+  background: var(--surface-muted);
+  border-color: var(--line);
+  font-weight: 600;
+}
+
+/* Paste box */
+.paste-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.paste-box[hidden] { display: none }
+
+.paste-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+#pasteArea {
+  width: 100%;
+  min-height: 132px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  resize: vertical;
+  tab-size: 2;
+}
+
+#pasteArea:focus-visible {
+  outline: 3px solid #246454;
+  outline-offset: 1px;
+}
+
+.paste-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Results */
+.results-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.results-section[hidden] { display: none }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 82px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.kpi-card.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.kpi-card.is-missing.is-active {
+  border-color: var(--miss);
+  box-shadow: inset 0 0 0 1px var(--miss);
+  background: var(--miss-bg);
+}
+
+.kpi-card.is-dup.is-active {
+  border-color: var(--dup);
+  box-shadow: inset 0 0 0 1px var(--dup);
+  background: var(--dup-bg);
+}
+
+.kpi-card.is-outlier.is-active {
+  border-color: var(--out);
+  box-shadow: inset 0 0 0 1px var(--out);
+  background: var(--out-bg);
+}
+
+.kpi-label {
+  font-size: 0.84rem;
+  font-weight: 560;
+  color: var(--ink-soft);
+}
+
+.kpi-value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.35rem, 3.2vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.kpi-card.is-missing .kpi-value.has-val { color: var(--miss) }
+.kpi-card.is-dup .kpi-value.has-val { color: var(--dup) }
+.kpi-card.is-outlier .kpi-value.has-val { color: var(--out) }
+
+.kpi-sub {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toolbar-left, .toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--line-strong);
+  margin-inline: 2px;
+}
+
+.seg-group {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.seg-btn {
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  font-weight: 560;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.seg-btn:hover {
+  background: #e6e3d8;
+  color: var(--ink);
+}
+
+.seg-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px #00000014;
+}
+
+#quickRange {
+  min-height: 44px;
+  min-width: 6.8rem;
+  font-size: 0.88rem;
+}
+
+.noise-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.noise-notice[hidden] { display: none }
+
+/* Result cards */
+.results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.group-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.group-card.is-complete {
+  border-color: var(--ok-line);
+}
+
+.group-card > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 13px 16px;
+  min-height: 52px;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+
+.group-card > summary::-webkit-details-marker { display: none }
+
+.group-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.group-template {
+  font-family: var(--mono);
+  font-size: 0.96rem;
+  font-weight: 650;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.group-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.group-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.badge-missing { background: var(--miss-bg); color: var(--miss); border-color: var(--miss-line) }
+.badge-dup { background: var(--dup-bg); color: var(--dup); border-color: var(--dup-line) }
+.badge-pad { background: var(--out-bg); color: var(--out); border-color: var(--out-line) }
+.badge-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line) }
+
+.group-body {
+  border-top: 1px solid var(--line);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sub-block h4 {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.86rem;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--miss-line);
+  background: var(--miss-bg);
+  color: var(--miss);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.chip-dup {
+  border-color: var(--dup-line);
+  background: var(--dup-bg);
+  color: var(--dup);
+}
+
+.chip-pad {
+  border-color: var(--out-line);
+  background: var(--out-bg);
+  color: var(--out);
+}
+
+.detail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detail-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #f8f6f0;
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+
+.detail-note {
+  font-family: system-ui, sans-serif;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.group-empty {
+  padding: 18px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  text-align: center;
+}
+
+.empty-note {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  text-align: center;
+}
+
+.empty-note[hidden] { display: none }
+.empty-note p { margin: 0 }
+
+/* Help & Settings Dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop { background: #1e262152 }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+h2 { margin: 0; font-size: 1.2rem }
+h3 { margin: 1.1rem 0 0.35rem; font-size: 0.98rem }
+p { margin-top: 0.25rem; font-size: 0.94rem; line-height: 1.5 }
+
+#close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+  background: var(--surface-muted);
+}
+
+.dialog-share { margin-bottom: 10px }
+
+.settings-block {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.93rem;
+  cursor: pointer;
+}
+
+.toggle-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.privacy-block {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 6px;
+}
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 560;
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
 
 #update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--surface-muted); overflow-wrap: anywhere; margin-top: 10px }
+#update:disabled { opacity: 0.6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem }
 
 /* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { position:fixed; inset:auto auto calc(env(safe-area-inset-bottom,0px) + 18px) 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { opacity:1 }
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-muted); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; border: 1px solid var(--line) }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: 0.72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#toast:popover-open, #toast.show { opacity: 1 }
+
+/* Responsive */
+@media (max-width: 720px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .toolbar-divider { display: none }
+  .toolbar-right { width: 100% }
+  .toolbar-right #clearAll { margin-inline-start: auto }
+}
+
+@media (max-width: 520px) {
+  .drop-zone { padding: 16px 14px }
+  .input-actions .btn { flex: 1 1 calc(50% - 4px) }
+  .header-actions { width: 100%; justify-content: flex-end; margin-inline-start: 0 }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">gap-checker</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="6.5" x2="20" y2="6.5"/>
+            <line x1="4" y1="12" x2="9" y2="12"/>
+            <line x1="15" y1="12" x2="20" y2="12"/>
+            <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+            <line x1="4" y1="17.5" x2="20" y2="17.5"/>
+          </svg>
+        </span>
+        <strong id="appTitle" data-text="appTitle">Gap Checker</strong>
+        <span class="meta-inline" dir="ltr">
+          <small id="version">v001 · Beta</small>
+          <small class="author-tag">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section class="input-panel" aria-labelledby="dropTitle">
+      <div id="dropZone" class="drop-zone" role="region" aria-describedby="dropHint">
+        <div class="drop-copy">
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+              <path d="M12 10.5v5M9.5 13 12 10.5 14.5 13"/>
+            </svg>
+          </div>
+          <div>
+            <h1 id="dropTitle" data-text="dropTitle">Drop folder or files to inspect</h1>
+            <p id="dropHint" class="subtle" data-text="dropHint">Reads filenames only. Zero uploads, never opens file contents.</p>
+          </div>
+        </div>
+        <div class="input-actions">
+          <button id="pickFolder" type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+            </svg>
+            <span data-text="pickFolder">Folder</span>
+          </button>
+          <button id="pickFiles" type="button" class="btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <path d="M14 2v6h6"/>
+            </svg>
+            <span data-text="pickFiles">Files</span>
+          </button>
+          <button id="togglePaste" type="button" class="btn" aria-expanded="false" aria-controls="pasteBox">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="3" width="8" height="4" rx="1"/>
+              <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+              <line x1="8" y1="16" x2="13" y2="16"/>
+            </svg>
+            <span data-text="pasteToggle">Paste list</span>
+          </button>
+          <button id="loadSample" type="button" class="btn btn-quiet">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/>
+              <path d="m13 6 6 6-6 6"/>
+            </svg>
+            <span data-text="loadSample">Try sample</span>
+          </button>
+        </div>
+        <input id="folderInput" type="file" webkitdirectory multiple hidden>
+        <input id="filesInput" type="file" multiple hidden>
+      </div>
+
+      <div id="pasteBox" class="paste-box" hidden>
+        <label for="pasteArea" class="paste-label" data-text="pasteLabel">One filename or path per line</label>
+        <textarea id="pasteArea" rows="6" spellcheck="false" autocomplete="off" data-placeholder="pastePlaceholder" placeholder="IMG_0001.jpg&#10;IMG_0002.jpg&#10;IMG_0004.jpg"></textarea>
+        <div class="paste-footer">
+          <span id="scanHint" class="subtle" data-text="pasteHint">Updates automatically as you paste or edit.</span>
+          <button id="applyPaste" type="button" class="btn btn-primary btn-sm" data-text="checkNow">Check list</button>
+        </div>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <section id="resultsSection" class="results-section" aria-live="polite" hidden>
+      <div class="kpi-grid" role="tablist" aria-label="Summary filter">
+        <button id="kpiAll" type="button" class="kpi-card is-active" data-filter="all" role="tab" aria-selected="true">
+          <span class="kpi-label" data-text="statFiles">Files</span>
+          <output id="statFiles" class="kpi-value" dir="ltr">0</output>
+          <span id="statGroups" class="kpi-sub"></span>
+        </button>
+        <button id="kpiMissing" type="button" class="kpi-card is-missing" data-filter="missing" role="tab" aria-selected="false">
+          <span class="kpi-label" data-text="statMissing">Missing</span>
+          <output id="statMissing" class="kpi-value" dir="ltr">0</output>
+          <span id="statMissingSub" class="kpi-sub"></span>
+        </button>
+        <button id="kpiDuplicates" type="button" class="kpi-card is-dup" data-filter="duplicates" role="tab" aria-selected="false">
+          <span class="kpi-label" data-text="statDuplicates">Duplicates</span>
+          <output id="statDuplicates" class="kpi-value" dir="ltr">0</output>
+          <span id="statDupSub" class="kpi-sub"></span>
+        </button>
+        <button id="kpiOutliers" type="button" class="kpi-card is-outlier" data-filter="outliers" role="tab" aria-selected="false">
+          <span class="kpi-label" data-text="statOutliers">Unmatched</span>
+          <output id="statOutliers" class="kpi-value" dir="ltr">0</output>
+          <span id="statOutlierSub" class="kpi-sub"></span>
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="seg-group" role="group" aria-label="Display mode">
+            <button id="modeTags" type="button" class="seg-btn is-active" aria-pressed="true" data-text="modeNumbers">#042</button>
+            <button id="modeNames" type="button" class="seg-btn" aria-pressed="false" data-text="modeFilenames">Filename</button>
+          </div>
+          <label class="inline-select">
+            <span class="sr-only" data-text="rangeStartLabel">Start from</span>
+            <select id="quickRange" aria-label="Sequence start">
+              <option value="auto" data-text="rangeAuto">From min</option>
+              <option value="one" data-text="rangeOne">From 1</option>
+              <option value="zero" data-text="rangeZero">From 0</option>
+            </select>
+          </label>
+        </div>
+        <div class="toolbar-right">
+          <button id="copyReport" type="button" class="btn btn-sm">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2"/>
+              <path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+            </svg>
+            <span data-text="copy">Copy</span>
+          </button>
+          <button id="exportTxt" type="button" class="btn btn-sm">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11m0 0-4-4m4 4 4-4"/>
+              <path d="M4 19h16"/>
+            </svg>
+            <span dir="ltr">TXT</span>
+          </button>
+          <button id="exportCsv" type="button" class="btn btn-sm">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11m0 0-4-4m4 4 4-4"/>
+              <path d="M4 19h16"/>
+            </svg>
+            <span dir="ltr">CSV</span>
+          </button>
+          <span class="toolbar-divider" aria-hidden="true"></span>
+          <button id="clearAll" type="button" class="btn btn-sm btn-danger-ghost" data-text="clear">Clear</button>
+        </div>
+      </div>
+
+      <p id="noiseNotice" class="noise-notice" hidden></p>
+      <div id="resultsList" class="results-list"></div>
+    </section>
+
+    <section id="emptyState" class="empty-note">
+      <p data-text="emptyReady">Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.</p>
+    </section>
   </main>
+
   <dialog aria-labelledby="guide">
-    <form method="dialog">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" type="submit" aria-label="Close">×</button>
     </form>
+
+    <div class="dialog-share">
+      <button id="shareBtn" type="button" class="btn btn-share">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"/>
+          <path d="m7.5 7.5 4.5-4.5 4.5 4.5"/>
+          <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+        </svg>
+        <span data-text="shareTool">Share this tool</span>
+      </button>
+    </div>
+
+    <section class="settings-block" aria-labelledby="settingsHeading">
+      <h3 id="settingsHeading" data-text="settingsTitle">Options</h3>
+      <label class="toggle-row">
+        <input id="optIgnoreNoise" type="checkbox" checked>
+        <span data-text="optIgnoreNoise">Ignore system files (.DS_Store, Thumbs.db, desktop.ini)</span>
+      </label>
+      <label class="toggle-row">
+        <input id="optGroupByDir" type="checkbox" checked>
+        <span data-text="optGroupByDir">Group each subfolder separately</span>
+      </label>
+      <label class="toggle-row">
+        <input id="optShowNames" type="checkbox">
+        <span data-text="optShowNames">Show suggested filenames instead of #042 by default</span>
+      </label>
+    </section>
+
+    <section class="privacy-block">
+      <h3 data-text="privacyTitle">Privacy &amp; how it works</h3>
+      <p data-text="privacyBody"></p>
+      <p data-text="howItWorks"></p>
+    </section>
+
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
@@ -163,7 +1122,72 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -194,7 +1218,72 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appTitle": "檔案缺號檢查器",
+    "dropTitle": "拖放資料夾或多檔開始檢查",
+    "dropHint": "僅讀取檔名，完全不讀檔案內容、零上傳。",
+    "pickFolder": "選擇資料夾",
+    "pickFiles": "選擇檔案",
+    "pasteToggle": "貼上清單",
+    "loadSample": "載入範例",
+    "pasteLabel": "每行一個檔名或路徑",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "貼上或編輯後會自動更新結果。",
+    "checkNow": "立即檢查",
+    "statFiles": "總檔數",
+    "statMissing": "缺號",
+    "statDuplicates": "重複編號",
+    "statOutliers": "非連號異常",
+    "modeNumbers": "#042",
+    "modeFilenames": "建議檔名",
+    "rangeStartLabel": "檢查起點",
+    "rangeAuto": "從最小號",
+    "rangeOne": "從 1 開始",
+    "rangeZero": "從 0 開始",
+    "copy": "複製",
+    "emptyReady": "拖入整包漫畫、連號相片或發票資料夾，或先點「載入範例」體驗自動摺疊缺號。",
+    "shareTool": "分享這個工具",
+    "settingsTitle": "檢查選項",
+    "optIgnoreNoise": "忽略系統雜訊檔（.DS_Store、Thumbs.db、desktop.ini）",
+    "optGroupByDir": "依子資料夾分別分組",
+    "optShowNames": "預設顯示完整建議檔名（而非 #042）",
+    "privacyTitle": "隱私與運作原理",
+    "privacyBody": "所有分析皆於瀏覽器本機即時完成。拖放資料夾或選取檔案時僅讀取檔名，絕不讀取檔案內容，也不會上傳任何資料。",
+    "howItWorks": "自動辨識多組前綴與補零流水號模式，將連續缺號自動摺疊成區間（如 #042、#105–108），並分開標出重複編號、補零不一致與非連號異常檔名。",
+    "groupsSub": "{count} 組序列",
+    "rangeSub": "{count} 個區間",
+    "dupSetsSub": "{count} 個編號",
+    "noneSub": "無",
+    "checkSub": "請檢視清單",
+    "noiseIgnored": "已忽略 {count} 個系統雜訊檔（.DS_Store、Thumbs.db 等）。",
+    "badgeMissing": "缺 {count} 號",
+    "badgeDup": "重複 {count}",
+    "badgePadding": "補零不一致",
+    "badgeComplete": "完整無缺",
+    "badgeOutlier": "{count} 個異常",
+    "filesCount": "{count} 個檔案",
+    "moreRanges": "另有 {count} 個區間（請匯出查看）",
+    "sectionMissing": "缺號清單（共 {count} 號）",
+    "sectionDup": "重複編號（多出 {count} 筆）",
+    "sectionPadding": "補零位數不一致",
+    "sectionOutliers": "非連號／異常檔名",
+    "groupAllGood": "此序列完整無缺，沒有重複編號或補零問題。",
+    "reasonNoNum": "無數字序號",
+    "reasonUnmatched": "未符合序列模式",
+    "filterNoMissing": "目前偵測到的序列皆無缺號。",
+    "filterNoDup": "目前沒有重複編號。",
+    "filterNoOutlier": "目前沒有非連號異常檔名。",
+    "filterEmpty": "沒有可顯示的項目。",
+    "toastScanned": "已完成檢查，共 {count} 個檔案",
+    "toastCopied": "已複製清單",
+    "toastExportedTxt": "已匯出 TXT",
+    "toastExportedCsv": "已匯出 CSV",
+    "toastCleared": "已清空",
+    "toastShareCopied": "已複製工具連結",
+    "copyFailed": "無法自動複製，請手動選取文字。",
+    "reportTitle": "檔案缺號檢查報告",
+    "reportSummary": "總檔數：{files}｜序列組：{groups}｜缺號：{missing}｜重複：{dups}｜異常：{outliers}",
+    "reportNone": "未發現缺號、重複或異常檔名。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -225,7 +1314,72 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "ja": {
     "name": "日本語",
@@ -256,7 +1410,72 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "ko": {
     "name": "한국어",
@@ -287,7 +1506,72 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "es": {
     "name": "Español",
@@ -318,7 +1602,72 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "pt": {
     "name": "Português",
@@ -349,7 +1698,72 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "fr": {
     "name": "Français",
@@ -380,7 +1794,72 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "de": {
     "name": "Deutsch",
@@ -411,7 +1890,72 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "it": {
     "name": "Italiano",
@@ -442,7 +1986,72 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "ru": {
     "name": "Русский",
@@ -473,7 +2082,72 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "tr": {
     "name": "Türkçe",
@@ -504,7 +2178,72 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "ar": {
     "name": "العربية",
@@ -535,7 +2274,72 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "hi": {
     "name": "हिन्दी",
@@ -566,7 +2370,72 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "bn": {
     "name": "বাংলা",
@@ -597,7 +2466,72 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -628,7 +2562,72 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -659,7 +2658,72 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   },
   "th": {
     "name": "ไทย",
@@ -690,7 +2754,72 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appTitle": "Gap Checker",
+    "dropTitle": "Drop folder or files to inspect",
+    "dropHint": "Reads filenames only. Zero uploads, never opens file contents.",
+    "pickFolder": "Folder",
+    "pickFiles": "Files",
+    "pasteToggle": "Paste list",
+    "loadSample": "Try sample",
+    "pasteLabel": "One filename or path per line",
+    "pastePlaceholder": "IMG_0001.jpg\nIMG_0002.jpg\nIMG_0004.jpg",
+    "pasteHint": "Updates automatically as you paste or edit.",
+    "checkNow": "Check list",
+    "statFiles": "Files",
+    "statMissing": "Missing",
+    "statDuplicates": "Duplicates",
+    "statOutliers": "Unmatched",
+    "modeNumbers": "#042",
+    "modeFilenames": "Filename",
+    "rangeStartLabel": "Start from",
+    "rangeAuto": "From min",
+    "rangeOne": "From 1",
+    "rangeZero": "From 0",
+    "copy": "Copy",
+    "emptyReady": "Drop a folder of comics, photos, or invoices — or try the sample list to see how gaps are collapsed.",
+    "shareTool": "Share this tool",
+    "settingsTitle": "Options",
+    "optIgnoreNoise": "Ignore system files (.DS_Store, Thumbs.db, desktop.ini)",
+    "optGroupByDir": "Group each subfolder separately",
+    "optShowNames": "Show suggested filenames instead of #042 by default",
+    "privacyTitle": "Privacy & how it works",
+    "privacyBody": "All detection runs locally in your browser. Dropped folders and files are inspected by filename only — file contents are never read or uploaded.",
+    "howItWorks": "Multiple prefixes and zero-padding patterns are detected automatically. Consecutive gaps collapse into compact ranges (e.g. #042, #105–108), while duplicates, padding mismatches, and non-sequential files are flagged separately.",
+    "groupsSub": "{count} sequence(s)",
+    "rangeSub": "{count} range(s)",
+    "dupSetsSub": "{count} number(s)",
+    "noneSub": "None",
+    "checkSub": "Review list",
+    "noiseIgnored": "Ignored {count} system file(s) (.DS_Store, Thumbs.db, etc.).",
+    "badgeMissing": "{count} missing",
+    "badgeDup": "{count} dup",
+    "badgePadding": "Padding mismatch",
+    "badgeComplete": "Complete",
+    "badgeOutlier": "{count} unmatched",
+    "filesCount": "{count} file(s)",
+    "moreRanges": "+{count} more range(s) in export",
+    "sectionMissing": "Missing numbers ({count})",
+    "sectionDup": "Duplicate numbers ({count} extra)",
+    "sectionPadding": "Inconsistent zero-padding",
+    "sectionOutliers": "Unmatched / Non-sequential files",
+    "groupAllGood": "No gaps, duplicates, or padding mismatches in this sequence.",
+    "reasonNoNum": "No number",
+    "reasonUnmatched": "Unmatched pattern",
+    "filterNoMissing": "No missing numbers in any detected sequence.",
+    "filterNoDup": "No duplicate numbers found.",
+    "filterNoOutlier": "No unmatched or non-sequential files.",
+    "filterEmpty": "Nothing to show.",
+    "toastScanned": "Checked {count} file(s)",
+    "toastCopied": "Report copied",
+    "toastExportedTxt": "Exported TXT",
+    "toastExportedCsv": "Exported CSV",
+    "toastCleared": "Cleared",
+    "toastShareCopied": "Link copied",
+    "copyFailed": "Copy unavailable. Select text manually.",
+    "reportTitle": "File Sequence Gap Report",
+    "reportSummary": "Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}",
+    "reportNone": "No gaps, duplicates, or anomalies found."
   }
 };
 
@@ -715,12 +2844,731 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 <script>
 'use strict';
 
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  }
+  root.GapEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const MAX_SAFE_SEQ = BigInt(Number.MAX_SAFE_INTEGER);
+  const MAX_EXPAND_ITEMS = 10000;
+  const SYSTEM_NOISE_NAMES = new Set([
+    '.ds_store',
+    'thumbs.db',
+    'desktop.ini',
+    'icon\r',
+    'ehthumbs.db',
+    'ehthumbs_vista.db'
+  ]);
+
+  const SAMPLE_LIST = [
+    'Comics/OnePiece_Ch001.cbz',
+    'Comics/OnePiece_Ch002.cbz',
+    'Comics/OnePiece_Ch004.cbz',
+    'Comics/OnePiece_Ch005.cbz',
+    'Comics/OnePiece_Ch005.cbz',
+    'Comics/OnePiece_Ch006.cbz',
+    'Comics/OnePiece_Ch011.cbz',
+    'Comics/OnePiece_Ch12.cbz',
+    'Comics/OnePiece_Ch013.cbz',
+    'Comics/OnePiece_Ch014.cbz',
+    'Comics/OnePiece_Ch016.cbz',
+    'Comics/cover.jpg',
+    'Comics/.DS_Store',
+    'Photos/IMG_0101.jpg',
+    'Photos/IMG_0102.jpg',
+    'Photos/IMG_0103.jpg',
+    'Photos/IMG_0106.jpg',
+    'Photos/IMG_0107.jpg',
+    'Photos/IMG_0108.jpg',
+    'Photos/IMG_0108_edit.jpg',
+    'Photos/IMG_0109.jpg',
+    'Photos/IMG_0110.jpg',
+    'Photos/Thumbs.db',
+    'Invoices/INV-2026-0001.pdf',
+    'Invoices/INV-2026-0002.pdf',
+    'Invoices/INV-2026-0004.pdf',
+    'Invoices/INV-2026-0005.pdf',
+    'Invoices/INV-2026-0009.pdf',
+    'Invoices/notes.txt'
+  ].join('\n');
+
+  function normalizePath(raw) {
+    let s = String(raw ?? '').trim();
+    if (!s) return '';
+    if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+      s = s.slice(1, -1).trim();
+    }
+    s = s.replaceAll('\\', '/').replace(/\/{2,}/g, '/');
+    if (s.startsWith('./')) s = s.slice(2);
+    if (s.endsWith('/')) return '';
+    return s;
+  }
+
+  function splitPath(normalized) {
+    const idx = normalized.lastIndexOf('/');
+    if (idx === -1) return { dir: '', name: normalized };
+    return { dir: normalized.slice(0, idx), name: normalized.slice(idx + 1) };
+  }
+
+  function splitExt(filename) {
+    const dot = filename.lastIndexOf('.');
+    if (dot <= 0) return { stem: filename, ext: '' };
+    return { stem: filename.slice(0, dot), ext: filename.slice(dot) };
+  }
+
+  function isSystemNoise(name) {
+    const lower = String(name ?? '').toLowerCase();
+    if (SYSTEM_NOISE_NAMES.has(lower)) return true;
+    if (lower.startsWith('._') && lower.length > 2) return true;
+    return false;
+  }
+
+  function parseInputText(text) {
+    const items = [];
+    const lines = String(text ?? '').split(/\r?\n/);
+    for (const line of lines) {
+      const normalized = normalizePath(line);
+      if (!normalized) continue;
+      const { dir, name } = splitPath(normalized);
+      if (!name) continue;
+      items.push({ path: normalized, dir, name });
+    }
+    return items;
+  }
+
+  function normalizeEntries(entries) {
+    const items = [];
+    for (const entry of entries || []) {
+      if (typeof entry === 'string') {
+        const normalized = normalizePath(entry);
+        if (!normalized) continue;
+        const { dir, name } = splitPath(normalized);
+        if (name) items.push({ path: normalized, dir, name });
+      } else if (entry && typeof entry === 'object') {
+        const raw = entry.path || (entry.dir ? entry.dir + '/' + entry.name : entry.name) || '';
+        const normalized = normalizePath(raw);
+        if (!normalized) continue;
+        const { dir, name } = splitPath(normalized);
+        if (name) items.push({ path: normalized, dir, name });
+      }
+    }
+    return items;
+  }
+
+  function extractNumericTokens(stem) {
+    const tokens = [];
+    const re = /\d+/g;
+    let match;
+    while ((match = re.exec(stem)) !== null) {
+      const raw = match[0];
+      if (raw.length > 15) continue; // Skip long timestamps/hashes/IDs
+      const value = BigInt(raw);
+      if (value > MAX_SAFE_SEQ) continue;
+      tokens.push({
+        raw,
+        start: match.index,
+        end: match.index + raw.length,
+        value: Number(value),
+        width: raw.length,
+        padded: raw.length > 1 && raw.startsWith('0')
+      });
+    }
+    return tokens;
+  }
+
+  function makeTemplate(stem, ext, token) {
+    const prefix = stem.slice(0, token.start);
+    const suffix = stem.slice(token.end);
+    return {
+      key: prefix + '\u0000' + suffix + '\u0001' + ext.toLowerCase(),
+      prefix,
+      suffix,
+      ext
+    };
+  }
+
+  function padNumber(num, width, shouldPad) {
+    const str = String(num);
+    if (!shouldPad || width <= str.length) return str;
+    return str.padStart(width, '0');
+  }
+
+  function formatDisplayTemplate(prefix, suffix, ext, width, shouldPad) {
+    const placeholder = shouldPad && width > 1 ? '#'.repeat(width) : '#';
+    return prefix + '{' + placeholder + '}' + suffix + ext;
+  }
+
+  function collapseRanges(sortedNumbers) {
+    const ranges = [];
+    if (!sortedNumbers.length) return ranges;
+    let start = sortedNumbers[0];
+    let end = start;
+    for (let i = 1; i < sortedNumbers.length; i++) {
+      const n = sortedNumbers[i];
+      if (n === end + 1) {
+        end = n;
+      } else {
+        ranges.push({ start, end, count: end - start + 1 });
+        start = n;
+        end = n;
+      }
+    }
+    ranges.push({ start, end, count: end - start + 1 });
+    return ranges;
+  }
+
+  function computeMissingRanges(uniqueSorted, rangeStart) {
+    const ranges = [];
+    let totalMissing = 0;
+    if (!uniqueSorted.length) return { ranges, totalMissing };
+    const first = uniqueSorted[0];
+    const startFrom = rangeStart === 'zero' ? 0 : rangeStart === 'one' ? 1 : first;
+    if (startFrom < first) {
+      const count = first - startFrom;
+      ranges.push({ start: startFrom, end: first - 1, count });
+      totalMissing += count;
+    }
+    for (let i = 1; i < uniqueSorted.length; i++) {
+      const prev = uniqueSorted[i - 1];
+      const curr = uniqueSorted[i];
+      if (curr > prev + 1) {
+        const s = prev + 1;
+        const e = curr - 1;
+        const count = e - s + 1;
+        ranges.push({ start: s, end: e, count });
+        totalMissing += count;
+      }
+    }
+    return { ranges, totalMissing };
+  }
+
+  function formatNumberTag(n, width, shouldPad) {
+    return '#' + padNumber(n, width, shouldPad);
+  }
+
+  function formatRangeTag(range, width, shouldPad) {
+    if (range.start === range.end) return formatNumberTag(range.start, width, shouldPad);
+    return '#' + padNumber(range.start, width, shouldPad) + '–' + padNumber(range.end, width, shouldPad);
+  }
+
+  function formatRangeFilename(range, group) {
+    const first = group.prefix + padNumber(range.start, group.padWidth, group.isPadded) + group.suffix + group.ext;
+    if (range.start === range.end) return first;
+    const last = group.prefix + padNumber(range.end, group.padWidth, group.isPadded) + group.suffix + group.ext;
+    return first + '–' + last;
+  }
+
+  function expandRangeFilenames(ranges, group, limit = MAX_EXPAND_ITEMS) {
+    const out = [];
+    let truncated = false;
+    for (const r of ranges) {
+      for (let n = r.start; n <= r.end; n++) {
+        if (out.length >= limit) {
+          truncated = true;
+          return { files: out, truncated };
+        }
+        out.push({
+          number: n,
+          label: formatNumberTag(n, group.padWidth, group.isPadded),
+          filename: group.prefix + padNumber(n, group.padWidth, group.isPadded) + group.suffix + group.ext
+        });
+      }
+    }
+    return { files: out, truncated };
+  }
+
+  function buildClusterCandidates(bucketItems) {
+    // Each item gets a candidate per numeric token in its stem.
+    const candidates = new Map();
+    for (let idx = 0; idx < bucketItems.length; idx++) {
+      const item = bucketItems[idx];
+      const tokens = item.tokens;
+      for (let tIdx = 0; tIdx < tokens.length; tIdx++) {
+        const tok = tokens[tIdx];
+        const tpl = makeTemplate(item.stem, item.ext, tok);
+        let cand = candidates.get(tpl.key);
+        if (!cand) {
+          cand = {
+            key: tpl.key,
+            prefix: tpl.prefix,
+            suffix: tpl.suffix,
+            ext: tpl.ext,
+            entries: [],
+            distinctNumbers: new Set(),
+            endDistanceSum: 0,
+            tokenCount: tokens.length
+          };
+          candidates.set(tpl.key, cand);
+        }
+        cand.entries.push({ itemIdx: idx, token: tok, item });
+        cand.distinctNumbers.add(tok.value);
+        cand.endDistanceSum += item.stem.length - tok.end;
+      }
+    }
+    return candidates;
+  }
+
+  function scoreCandidate(cand, remainingSet) {
+    const activeEntries = [];
+    const activeItems = new Set();
+    const activeNumbers = new Set();
+    let endAtTailBonus = 0;
+    for (const e of cand.entries) {
+      if (!remainingSet.has(e.itemIdx)) continue;
+      activeEntries.push(e);
+      activeItems.add(e.itemIdx);
+      activeNumbers.add(e.token.value);
+      if (e.token.end === e.item.stem.length) endAtTailBonus += 1;
+    }
+    const itemCount = activeItems.size;
+    const distinctCount = activeNumbers.size;
+    if (itemCount < 2) return null;
+    // Prefer candidates covering more files, with varying sequence numbers, closer to stem end.
+    const avgEndDist = activeEntries.reduce((sum, e) => sum + (e.item.stem.length - e.token.end), 0) / activeEntries.length;
+    const tailRatio = endAtTailBonus / activeEntries.length;
+    const hasVariation = distinctCount >= 2 ? 1 : 0;
+    const score = (
+      hasVariation * 1_000_000 +
+      itemCount * 1_000 +
+      distinctCount * 120 +
+      tailRatio * 80 -
+      avgEndDist * 0.5 +
+      Math.min(cand.prefix.length + cand.suffix.length, 40) * 0.1
+    );
+    return { cand, activeEntries, activeItems, distinctCount, score };
+  }
+
+  function clusterBucket(dir, bucketItems) {
+    const remaining = new Set(bucketItems.map((_, i) => i));
+    const groups = [];
+    const candidates = buildClusterCandidates(bucketItems);
+
+    while (remaining.size >= 2) {
+      let best = null;
+      for (const cand of candidates.values()) {
+        const scored = scoreCandidate(cand, remaining);
+        if (!scored) continue;
+        // Skip constant-number buckets (e.g., all share "2026" or "S01") if no variation
+        if (scored.distinctCount < 2) continue;
+        if (!best || scored.score > best.score ||
+            (scored.score === best.score && scored.cand.key.localeCompare(best.cand.key) < 0)) {
+          best = scored;
+        }
+      }
+      if (!best) break;
+
+      const entries = best.activeEntries;
+      for (const itemIdx of best.activeItems) remaining.delete(itemIdx);
+      groups.push({
+        dir,
+        prefix: best.cand.prefix,
+        suffix: best.cand.suffix,
+        ext: best.cand.ext,
+        entries
+      });
+    }
+
+    // Handle remaining exact-duplicate filenames that share the exact same number (e.g., two copies of INV_001.pdf)
+    const exactDupMap = new Map();
+    const outliers = [];
+    for (const itemIdx of remaining) {
+      const item = bucketItems[itemIdx];
+      if (!item.tokens.length) {
+        outliers.push({ ...item, reason: 'noNumber' });
+        continue;
+      }
+      const key = item.name.toLowerCase();
+      if (!exactDupMap.has(key)) exactDupMap.set(key, []);
+      exactDupMap.get(key).push(itemIdx);
+    }
+
+    for (const idxs of exactDupMap.values()) {
+      if (idxs.length >= 2) {
+        const item = bucketItems[idxs[0]];
+        const tok = item.tokens[item.tokens.length - 1];
+        groups.push({
+          dir,
+          prefix: item.stem.slice(0, tok.start),
+          suffix: item.stem.slice(tok.end),
+          ext: item.ext,
+          entries: idxs.map(i => ({ itemIdx: i, token: bucketItems[i].tokens[bucketItems[i].tokens.length - 1], item: bucketItems[i] }))
+        });
+      } else {
+        const item = bucketItems[idxs[0]];
+        outliers.push({ ...item, reason: 'unmatched' });
+      }
+    }
+
+    return { groups, outliers };
+  }
+
+  function detectPadding(entries) {
+    const paddedCounts = new Map();
+    let paddedTotal = 0;
+    let unpaddedShort = 0;
+    const widths = new Set();
+
+    for (const e of entries) {
+      widths.add(e.token.width);
+      if (e.token.padded) {
+        paddedTotal++;
+        paddedCounts.set(e.token.width, (paddedCounts.get(e.token.width) || 0) + 1);
+      } else if (e.token.value < 10 || (e.token.value < 100 && [...paddedCounts.keys()].some(w => w >= 3))) {
+        unpaddedShort++;
+      }
+    }
+
+    let dominantWidth = 0;
+    let dominantFreq = -1;
+    for (const [w, freq] of paddedCounts.entries()) {
+      if (freq > dominantFreq || (freq === dominantFreq && w > dominantWidth)) {
+        dominantWidth = w;
+        dominantFreq = freq;
+      }
+    }
+
+    const isPadded = paddedTotal > 0;
+    const padWidth = isPadded ? dominantWidth : 1;
+    let inconsistentPadding = false;
+
+    if (isPadded) {
+      for (const e of entries) {
+        const expected = padNumber(e.token.value, padWidth, true);
+        if (e.token.raw !== expected) {
+          inconsistentPadding = true;
+          break;
+        }
+      }
+    } else if (unpaddedShort > 0 && widths.size > 1) {
+      inconsistentPadding = false;
+    }
+
+    const paddingSamples = inconsistentPadding
+      ? entries
+          .filter(e => e.token.raw !== padNumber(e.token.value, padWidth, true))
+          .map(e => ({ name: e.item.name, path: e.item.path, raw: e.token.raw, expected: padNumber(e.token.value, padWidth, true) }))
+          .slice(0, 20)
+      : [];
+
+    return { isPadded, padWidth, inconsistentPadding, paddingSamples };
+  }
+
+  function analyzeFiles(rawInput, options = {}) {
+    const ignoreNoise = options.ignoreNoise !== false;
+    const groupByDir = options.groupByDir !== false;
+    const rangeStart = options.rangeStart === 'one' || options.rangeStart === 'zero' ? options.rangeStart : 'auto';
+    const overrideStarts = options.overrideStarts && typeof options.overrideStarts === 'object' ? options.overrideStarts : {};
+
+    const parsed = typeof rawInput === 'string' ? parseInputText(rawInput) : normalizeEntries(rawInput);
+    const ignoredNoise = [];
+    const active = [];
+
+    for (const item of parsed) {
+      if (ignoreNoise && isSystemNoise(item.name)) {
+        ignoredNoise.push(item);
+        continue;
+      }
+      const { stem, ext } = splitExt(item.name);
+      const tokens = extractNumericTokens(stem);
+      active.push({ ...item, stem, ext, tokens });
+    }
+
+    // Group items into directory + extension buckets for clustering
+    const buckets = new Map();
+    for (const item of active) {
+      const scopeDir = groupByDir ? item.dir : '';
+      const bucketKey = scopeDir + '\u0002' + item.ext.toLowerCase();
+      let list = buckets.get(bucketKey);
+      if (!list) {
+        list = { dir: scopeDir, items: [] };
+        buckets.set(bucketKey, list);
+      }
+      list.items.push(item);
+    }
+
+    const groups = [];
+    const outliers = [];
+
+    for (const bucket of buckets.values()) {
+      const res = clusterBucket(bucket.dir, bucket.items);
+      for (const rawGroup of res.groups) {
+        const numberBuckets = new Map();
+        for (const e of rawGroup.entries) {
+          const v = e.token.value;
+          if (!numberBuckets.has(v)) numberBuckets.set(v, []);
+          numberBuckets.get(v).push(e.item);
+        }
+
+        const sortedNumbers = [...numberBuckets.keys()].sort((a, b) => a - b);
+        const padding = detectPadding(rawGroup.entries);
+        const groupId = (rawGroup.dir ? rawGroup.dir + '/' : '') +
+          formatDisplayTemplate(rawGroup.prefix, rawGroup.suffix, rawGroup.ext, padding.padWidth, padding.isPadded);
+
+        const effectiveStart = overrideStarts[groupId] || rangeStart;
+        const { ranges: missingRanges, totalMissing } = computeMissingRanges(sortedNumbers, effectiveStart);
+
+        const duplicates = [];
+        let duplicateExtraCount = 0;
+        for (const n of sortedNumbers) {
+          const files = numberBuckets.get(n);
+          if (files.length > 1) {
+            duplicateExtraCount += files.length - 1;
+            duplicates.push({
+              number: n,
+              label: formatNumberTag(n, padding.padWidth, padding.isPadded),
+              count: files.length,
+              files: files.map(f => ({ name: f.name, path: f.path, dir: f.dir }))
+            });
+          }
+        }
+
+        const minNum = sortedNumbers[0];
+        const maxNum = sortedNumbers[sortedNumbers.length - 1];
+        const spanStart = effectiveStart === 'zero' ? Math.min(0, minNum) : effectiveStart === 'one' ? Math.min(1, minNum) : minNum;
+        const expectedCount = maxNum - spanStart + 1;
+        const uniqueCount = sortedNumbers.length;
+
+        const group = {
+          id: groupId,
+          dir: rawGroup.dir,
+          prefix: rawGroup.prefix,
+          suffix: rawGroup.suffix,
+          ext: rawGroup.ext,
+          template: formatDisplayTemplate(rawGroup.prefix, rawGroup.suffix, rawGroup.ext, padding.padWidth, padding.isPadded),
+          isPadded: padding.isPadded,
+          padWidth: padding.padWidth,
+          inconsistentPadding: padding.inconsistentPadding,
+          paddingSamples: padding.paddingSamples,
+          fileCount: rawGroup.entries.length,
+          uniqueCount,
+          min: minNum,
+          max: maxNum,
+          spanStart,
+          expectedCount,
+          rangeStartUsed: effectiveStart,
+          rangeLabel: formatRangeTag({ start: spanStart, end: maxNum, count: expectedCount }, padding.padWidth, padding.isPadded),
+          missingRanges,
+          missingCount: totalMissing,
+          missingTags: missingRanges.map(r => formatRangeTag(r, padding.padWidth, padding.isPadded)),
+          missingFilenameRanges: missingRanges.map(r => formatRangeFilename(r, {
+            prefix: rawGroup.prefix,
+            suffix: rawGroup.suffix,
+            ext: rawGroup.ext,
+            padWidth: padding.padWidth,
+            isPadded: padding.isPadded
+          })),
+          duplicates,
+          duplicateCount: duplicateExtraCount,
+          status: (totalMissing > 0 || duplicateExtraCount > 0 || padding.inconsistentPadding) ? 'issues' : 'complete'
+        };
+        groups.push(group);
+      }
+
+      for (const o of res.outliers) {
+        outliers.push({
+          name: o.name,
+          path: o.path,
+          dir: o.dir,
+          reason: o.reason
+        });
+      }
+    }
+
+    // Sort groups: issues first, then alphabetical by id
+    groups.sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'issues' ? -1 : 1;
+      if (a.missingCount !== b.missingCount) return b.missingCount - a.missingCount;
+      return a.id.localeCompare(b.id, undefined, { numeric: true });
+    });
+
+    outliers.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+
+    const totalMissing = groups.reduce((s, g) => s + g.missingCount, 0);
+    const totalDuplicates = groups.reduce((s, g) => s + g.duplicateCount, 0);
+    const totalDuplicateSets = groups.reduce((s, g) => s + g.duplicates.length, 0);
+    const paddingWarningGroups = groups.filter(g => g.inconsistentPadding).length;
+
+    return {
+      totalRaw: parsed.length,
+      totalFiles: active.length,
+      ignoredNoiseCount: ignoredNoise.length,
+      ignoredNoise: ignoredNoise.map(i => i.path),
+      groupCount: groups.length,
+      totalMissing,
+      totalDuplicates,
+      totalDuplicateSets,
+      outlierCount: outliers.length,
+      paddingWarningGroups,
+      groups,
+      outliers
+    };
+  }
+
+  function escapeCsvCell(value) {
+    let s = String(value ?? '');
+    // Guard against spreadsheet formula injection
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (/[",\r\n]/.test(s)) return '"' + s.replaceAll('"', '""') + '"';
+    return s;
+  }
+
+  function formatReportText(report, labels = {}, opts = {}) {
+    const showFilenames = Boolean(opts.showFilenames);
+    const L = {
+      title: labels.title || 'File Sequence Gap Report',
+      summary: labels.summary || 'Files: {files} | Groups: {groups} | Missing: {missing} | Duplicates: {dups} | Unmatched: {outliers}',
+      missing: labels.missing || 'Missing',
+      duplicates: labels.duplicates || 'Duplicates',
+      outliers: labels.outliers || 'Unmatched / Non-sequential',
+      paddingWarn: labels.paddingWarn || 'Inconsistent zero-padding',
+      complete: labels.complete || 'Complete (no gaps or duplicates)',
+      none: labels.none || 'No issues found.',
+      ignored: labels.ignored || 'Ignored system files: {count}'
+    };
+
+    const lines = [
+      L.title,
+      L.summary
+        .replace('{files}', String(report.totalFiles))
+        .replace('{groups}', String(report.groupCount))
+        .replace('{missing}', String(report.totalMissing))
+        .replace('{dups}', String(report.totalDuplicates))
+        .replace('{outliers}', String(report.outlierCount))
+    ];
+    if (report.ignoredNoiseCount > 0) {
+      lines.push(L.ignored.replace('{count}', String(report.ignoredNoiseCount)));
+    }
+    lines.push('');
+
+    if (!report.totalMissing && !report.totalDuplicates && !report.outlierCount && !report.paddingWarningGroups) {
+      lines.push(L.none);
+      return lines.join('\n');
+    }
+
+    for (const g of report.groups) {
+      const header = (g.dir ? g.dir + '/' : '') + g.template + ' (' + g.rangeLabel + ', ' + g.fileCount + ' files)';
+      lines.push('[' + header + ']');
+      if (g.status === 'complete') {
+        lines.push('  ' + L.complete);
+      } else {
+        if (g.missingRanges.length) {
+          const items = showFilenames ? g.missingFilenameRanges : g.missingTags;
+          lines.push('  ' + L.missing + ' (' + g.missingCount + '): ' + items.join(', '));
+        }
+        if (g.duplicates.length) {
+          const dupStr = g.duplicates.map(d => d.label + ' ×' + d.count + ' [' + d.files.map(f => f.name).join(' / ') + ']').join(', ');
+          lines.push('  ' + L.duplicates + ' (' + g.duplicateCount + '): ' + dupStr);
+        }
+        if (g.inconsistentPadding) {
+          const sampleStr = g.paddingSamples.slice(0, 5).map(s => s.name + ' -> ' + s.expected).join(', ');
+          lines.push('  ' + L.paddingWarn + ': ' + sampleStr);
+        }
+      }
+      lines.push('');
+    }
+
+    if (report.outliers.length) {
+      lines.push('[' + L.outliers + ' (' + report.outliers.length + ')]');
+      for (const o of report.outliers) {
+        lines.push('  - ' + o.path);
+      }
+    }
+
+    return lines.join('\n').trimEnd() + '\n';
+  }
+
+  function formatReportCsv(report) {
+    const rows = [['Group', 'Folder', 'Type', 'RangeOrNumber', 'Count', 'FileName', 'Note']];
+    for (const g of report.groups) {
+      for (let i = 0; i < g.missingRanges.length; i++) {
+        const r = g.missingRanges[i];
+        rows.push([
+          g.template,
+          g.dir,
+          'missing',
+          g.missingTags[i],
+          String(r.count),
+          g.missingFilenameRanges[i],
+          r.count > 1 ? 'range' : 'single'
+        ]);
+      }
+      for (const d of g.duplicates) {
+        rows.push([
+          g.template,
+          g.dir,
+          'duplicate',
+          d.label,
+          String(d.count),
+          d.files.map(f => f.name).join(' | '),
+          'extra:' + (d.count - 1)
+        ]);
+      }
+      for (const s of g.paddingSamples) {
+        rows.push([
+          g.template,
+          g.dir,
+          'padding',
+          s.raw,
+          '1',
+          s.name,
+          'expected:' + s.expected
+        ]);
+      }
+    }
+    for (const o of report.outliers) {
+      rows.push([
+        '',
+        o.dir,
+        'unmatched',
+        '',
+        '1',
+        o.name,
+        o.reason
+      ]);
+    }
+    return '\uFEFF' + rows.map(row => row.map(escapeCsvCell).join(',')).join('\r\n') + '\r\n';
+  }
+
+  return {
+    SAMPLE_LIST,
+    MAX_EXPAND_ITEMS,
+    normalizePath,
+    splitPath,
+    splitExt,
+    isSystemNoise,
+    parseInputText,
+    extractNumericTokens,
+    collapseRanges,
+    formatNumberTag,
+    formatRangeTag,
+    formatRangeFilename,
+    expandRangeFilenames,
+    analyzeFiles,
+    formatReportText,
+    formatReportCsv
+  };
+});
+</script>
+<script>
+'use strict';
+
 const el = id => document.getElementById(id);
-const storageKey = 'gap-checker.language';
+const langStorageKey = 'gap-checker.language';
+const prefsStorageKey = 'gap-checker.prefs';
+const IS_BETA = true;
+
+function displayVersion() {
+  const base = typeof RELEASE === 'string' ? RELEASE : 'v001';
+  return IS_BETA ? base + ' · Beta' : base;
+}
+
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 let toastTimer = 0;
+
 function showToast(message, durationMs = 1800) {
   if (!toast) return;
   clearTimeout(toastTimer);
@@ -737,51 +3585,606 @@ function showToast(message, durationMs = 1800) {
     }
   }, durationMs);
 }
+
+function loadPrefs() {
+  const defaults = { ignoreNoise: true, groupByDir: true, showFilenames: false, rangeStart: 'auto' };
+  try {
+    const raw = localStorage.getItem(prefsStorageKey);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return defaults;
+    return {
+      ignoreNoise: typeof parsed.ignoreNoise === 'boolean' ? parsed.ignoreNoise : true,
+      groupByDir: typeof parsed.groupByDir === 'boolean' ? parsed.groupByDir : true,
+      showFilenames: typeof parsed.showFilenames === 'boolean' ? parsed.showFilenames : false,
+      rangeStart: parsed.rangeStart === 'one' || parsed.rangeStart === 'zero' ? parsed.rangeStart : 'auto'
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function savePrefs(prefs) {
+  try { localStorage.setItem(prefsStorageKey, JSON.stringify(prefs)); } catch {}
+}
+
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
+try { choice ||= matchLanguage(localStorage.getItem(langStorageKey)); } catch {}
+
+const prefs = loadPrefs();
+const state = {
+  items: [],
+  report: null,
+  filter: 'all',
+  showFilenames: prefs.showFilenames,
+  rangeStart: prefs.rangeStart,
+  pasteOpen: false
+};
+
+function hasActiveWork() {
+  return state.items.length > 0 || (el('pasteArea')?.value || '').trim().length > 0;
+}
+window.hasActiveWork = hasActiveWork;
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tdict() {
+  return messages[currentLang()] || messages.en;
+}
+
+function fmt(template, vars = {}) {
+  let s = String(template ?? '');
+  for (const [k, v] of Object.entries(vars)) s = s.replaceAll('{' + k + '}', String(v));
+  return s;
+}
+
+el('version').textContent = displayVersion();
+if (el('activeVersion')) el('activeVersion').textContent = displayVersion();
+
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function syncOptionControls() {
+  el('optIgnoreNoise').checked = prefs.ignoreNoise;
+  el('optGroupByDir').checked = prefs.groupByDir;
+  el('optShowNames').checked = prefs.showFilenames;
+  el('quickRange').value = state.rangeStart;
+  el('modeTags').classList.toggle('is-active', !state.showFilenames);
+  el('modeTags').setAttribute('aria-pressed', String(!state.showFilenames));
+  el('modeNames').classList.toggle('is-active', state.showFilenames);
+  el('modeNames').setAttribute('aria-pressed', String(state.showFilenames));
+}
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const code = currentLang();
+  const t = messages[code] || messages.en;
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appTitle || 'Gap Checker';
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) {
+    if (el(id)) el(id).setAttribute('aria-label', t[id]);
+  }
+  el('quickRange').setAttribute('aria-label', t.rangeStartLabel);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key]) node.textContent = t[key];
+  }
+  for (const node of document.querySelectorAll('[data-placeholder]')) {
+    const key = node.dataset.placeholder;
+    if (t[key]) node.setAttribute('placeholder', t[key]);
+  }
+  el('version').textContent = displayVersion();
+  if (el('activeVersion')) el('activeVersion').textContent = displayVersion();
   const fb = el('feedback');
   if (fb) {
     const ver = typeof RELEASE === 'string' ? RELEASE : '';
     const params = new URLSearchParams({ app: 'gap-checker', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  if (state.report) renderReport();
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    if (choice) localStorage.setItem(langStorageKey, choice);
+    else localStorage.removeItem(langStorageKey);
   } catch {}
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+function h(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = String(v);
+    else if (k.startsWith('data-') || k.startsWith('aria-') || k === 'dir' || k === 'open' || k === 'type') {
+      if (v === true) node.setAttribute(k, '');
+      else node.setAttribute(k, String(v));
+    } else {
+      node[k] = v;
+    }
+  }
+  for (const child of children) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(typeof child === 'string' ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+function runAnalysis() {
+  if (!state.items.length) {
+    state.report = null;
+    el('resultsSection').hidden = true;
+    el('emptyState').hidden = false;
+    return;
+  }
+  state.report = GapEngine.analyzeFiles(state.items, {
+    ignoreNoise: prefs.ignoreNoise,
+    groupByDir: prefs.groupByDir,
+    rangeStart: state.rangeStart
+  });
+  el('emptyState').hidden = true;
+  el('resultsSection').hidden = false;
+  renderReport();
+}
+
+function renderReport() {
+  const r = state.report;
+  const t = tdict();
+  if (!r) return;
+
+  el('statFiles').textContent = String(r.totalFiles);
+  el('statGroups').textContent = fmt(t.groupsSub, { count: r.groupCount });
+
+  el('statMissing').textContent = String(r.totalMissing);
+  el('statMissing').classList.toggle('has-val', r.totalMissing > 0);
+  el('statMissingSub').textContent = r.totalMissing > 0
+    ? fmt(t.rangeSub, { count: r.groups.reduce((s, g) => s + g.missingRanges.length, 0) })
+    : t.noneSub;
+
+  el('statDuplicates').textContent = String(r.totalDuplicates);
+  el('statDuplicates').classList.toggle('has-val', r.totalDuplicates > 0);
+  el('statDupSub').textContent = r.totalDuplicates > 0
+    ? fmt(t.dupSetsSub, { count: r.totalDuplicateSets })
+    : t.noneSub;
+
+  el('statOutliers').textContent = String(r.outlierCount);
+  el('statOutliers').classList.toggle('has-val', r.outlierCount > 0);
+  el('statOutlierSub').textContent = r.outlierCount > 0 ? t.checkSub : t.noneSub;
+
+  for (const btn of document.querySelectorAll('.kpi-card')) {
+    const active = btn.dataset.filter === state.filter;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+
+  const noise = el('noiseNotice');
+  if (r.ignoredNoiseCount > 0) {
+    noise.hidden = false;
+    noise.textContent = fmt(t.noiseIgnored, { count: r.ignoredNoiseCount });
+  } else {
+    noise.hidden = true;
+    noise.textContent = '';
+  }
+
+  const list = el('resultsList');
+  list.replaceChildren();
+
+  let renderedAny = false;
+
+  const groupsToShow = r.groups.filter(g => {
+    if (state.filter === 'all') return true;
+    if (state.filter === 'missing') return g.missingCount > 0;
+    if (state.filter === 'duplicates') return g.duplicates.length > 0;
+    return false;
+  });
+
+  for (const g of groupsToShow) {
+    renderedAny = true;
+    const isComplete = g.status === 'complete';
+    const badges = [];
+    if (g.missingCount > 0) badges.push(h('span', { class: 'badge badge-missing', text: fmt(t.badgeMissing, { count: g.missingCount }) }));
+    if (g.duplicateCount > 0) badges.push(h('span', { class: 'badge badge-dup', text: fmt(t.badgeDup, { count: g.duplicateCount }) }));
+    if (g.inconsistentPadding) badges.push(h('span', { class: 'badge badge-pad', text: t.badgePadding }));
+    if (isComplete) badges.push(h('span', { class: 'badge badge-ok', text: t.badgeComplete }));
+
+    const metaChildren = [
+      h('span', { dir: 'ltr', text: g.rangeLabel }),
+      h('span', { text: fmt(t.filesCount, { count: g.fileCount }) })
+    ];
+    if (g.dir) metaChildren.unshift(h('span', { dir: 'ltr', text: g.dir + '/' }));
+
+    const bodyBlocks = [];
+    if (g.missingRanges.length && (state.filter === 'all' || state.filter === 'missing')) {
+      const chips = (state.showFilenames ? g.missingFilenameRanges : g.missingTags)
+        .slice(0, 200)
+        .map(txt => h('span', { class: 'chip', dir: 'ltr', text: txt }));
+      if (g.missingRanges.length > 200) {
+        chips.push(h('span', { class: 'detail-note', text: fmt(t.moreRanges, { count: g.missingRanges.length - 200 }) }));
+      }
+      bodyBlocks.push(h('div', { class: 'sub-block' }, [
+        h('h4', { text: fmt(t.sectionMissing, { count: g.missingCount }) }),
+        h('div', { class: 'chip-list' }, chips)
+      ]));
+    }
+
+    if (g.duplicates.length && (state.filter === 'all' || state.filter === 'duplicates')) {
+      const items = g.duplicates.map(d =>
+        h('li', {}, [
+          h('span', { dir: 'ltr', text: d.label + ' — ' + d.files.map(f => f.name).join(' / ') }),
+          h('span', { class: 'detail-note', text: '×' + d.count })
+        ])
+      );
+      bodyBlocks.push(h('div', { class: 'sub-block' }, [
+        h('h4', { text: fmt(t.sectionDup, { count: g.duplicateCount }) }),
+        h('ul', { class: 'detail-list' }, items)
+      ]));
+    }
+
+    if (g.inconsistentPadding && state.filter === 'all') {
+      const chips = g.paddingSamples.map(s =>
+        h('span', { class: 'chip chip-pad', dir: 'ltr', text: s.name + ' → ' + s.expected })
+      );
+      bodyBlocks.push(h('div', { class: 'sub-block' }, [
+        h('h4', { text: t.sectionPadding }),
+        h('div', { class: 'chip-list' }, chips)
+      ]));
+    }
+
+    if (!bodyBlocks.length) {
+      bodyBlocks.push(h('p', { class: 'subtle', text: t.groupAllGood }));
+    }
+
+    const card = h('details', {
+      class: 'group-card' + (isComplete ? ' is-complete' : ''),
+      open: !isComplete
+    }, [
+      h('summary', {}, [
+        h('div', { class: 'group-head' }, [
+          h('span', { class: 'group-template', dir: 'ltr', text: g.template }),
+          h('div', { class: 'group-meta' }, metaChildren)
+        ]),
+        h('div', { class: 'group-badges' }, badges)
+      ]),
+      h('div', { class: 'group-body' }, bodyBlocks)
+    ]);
+
+    list.append(card);
+  }
+
+  if (r.outliers.length && (state.filter === 'all' || state.filter === 'outliers')) {
+    renderedAny = true;
+    const outlierItems = r.outliers.map(o =>
+      h('li', {}, [
+        h('span', { dir: 'ltr', text: o.path }),
+        h('span', { class: 'detail-note', text: o.reason === 'noNumber' ? t.reasonNoNum : t.reasonUnmatched })
+      ])
+    );
+    list.append(h('details', { class: 'group-card', open: true }, [
+      h('summary', {}, [
+        h('div', { class: 'group-head' }, [
+          h('span', { class: 'group-template', text: t.sectionOutliers }),
+          h('div', { class: 'group-meta' }, [
+            h('span', { text: fmt(t.filesCount, { count: r.outlierCount }) })
+          ])
+        ]),
+        h('div', { class: 'group-badges' }, [
+          h('span', { class: 'badge badge-pad', text: fmt(t.badgeOutlier, { count: r.outlierCount }) })
+        ])
+      ]),
+      h('div', { class: 'group-body' }, [
+        h('ul', { class: 'detail-list' }, outlierItems)
+      ])
+    ]));
+  }
+
+  if (!renderedAny) {
+    const emptyMsg = state.filter === 'missing' ? t.filterNoMissing
+      : state.filter === 'duplicates' ? t.filterNoDup
+      : state.filter === 'outliers' ? t.filterNoOutlier
+      : t.filterEmpty;
+    list.append(h('div', { class: 'group-empty', text: emptyMsg }));
+  }
+}
+
+function setItems(newItems, sourceHint) {
+  state.items = Array.isArray(newItems) ? newItems : [];
+  state.filter = 'all';
+  runAnalysis();
+  if (sourceHint && state.report) {
+    showToast(fmt(tdict().toastScanned, { count: state.report.totalFiles }));
+  }
+}
+
+// Read filenames only from dropped files and folders; never read file contents.
+async function readEntryRecursively(entry, parentPath, out) {
+  if (!entry) return;
+  if (entry.isFile) {
+    out.push(parentPath ? parentPath + '/' + entry.name : entry.name);
+    return;
+  }
+  if (entry.isDirectory) {
+    const nextPath = parentPath ? parentPath + '/' + entry.name : entry.name;
+    const reader = entry.createReader();
+    const readBatch = () => new Promise(resolve => {
+      reader.readEntries(entries => resolve(entries || []), () => resolve([]));
+    });
+    let batch;
+    do {
+      batch = await readBatch();
+      for (const child of batch) {
+        await readEntryRecursively(child, nextPath, out);
+      }
+    } while (batch.length > 0);
+  }
+}
+
+async function handleDrop(event) {
+  event.preventDefault();
+  el('dropZone').classList.remove('is-dragover');
+  const dt = event.dataTransfer;
+  if (!dt) return;
+
+  const collected = [];
+  if (dt.items && dt.items.length) {
+    const entries = [];
+    for (const item of dt.items) {
+      if (item.kind !== 'file') continue;
+      const entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
+      if (entry) entries.push(entry);
+    }
+    if (entries.length) {
+      for (const entry of entries) {
+        await readEntryRecursively(entry, '', collected);
+      }
+    }
+  }
+
+  if (!collected.length && dt.files && dt.files.length) {
+    for (const file of dt.files) {
+      collected.push(file.webkitRelativePath || file.name);
+    }
+  }
+
+  if (collected.length) {
+    el('pasteArea').value = '';
+    setItems(collected, true);
+  } else {
+    const text = dt.getData('text/plain');
+    if (text && text.trim()) {
+      el('pasteArea').value = text;
+      setPasteOpen(true);
+      setItems(GapEngine.parseInputText(text), true);
+    }
+  }
+}
+
+function handleFileSelection(fileList) {
+  const names = [];
+  for (const file of fileList || []) {
+    names.push(file.webkitRelativePath || file.name);
+  }
+  if (names.length) {
+    el('pasteArea').value = '';
+    setItems(names, true);
+  }
+}
+
+function setPasteOpen(open) {
+  state.pasteOpen = Boolean(open);
+  el('pasteBox').hidden = !state.pasteOpen;
+  el('togglePaste').setAttribute('aria-expanded', String(state.pasteOpen));
+  if (state.pasteOpen) el('pasteArea').focus();
+}
+
+function buildTextReport() {
+  const t = tdict();
+  return GapEngine.formatReportText(state.report, {
+    title: t.reportTitle,
+    summary: t.reportSummary,
+    missing: t.statMissing,
+    duplicates: t.statDuplicates,
+    outliers: t.sectionOutliers,
+    paddingWarn: t.sectionPadding,
+    complete: t.badgeComplete,
+    none: t.reportNone,
+    ignored: t.noiseIgnored
+  }, { showFilenames: state.showFilenames });
+}
+
+function downloadBlob(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', filename);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function copyTextSafe(text, successMsg) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(successMsg);
+      return true;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (ok) {
+      showToast(successMsg);
+      return true;
+    }
+  } catch {}
+  showToast(tdict().copyFailed);
+  return false;
+}
+
+// Wire controls
+el('help').onclick = () => dialog.showModal();
+el('pickFolder').onclick = () => el('folderInput').click();
+el('pickFiles').onclick = () => el('filesInput').click();
+
+el('folderInput').onchange = e => {
+  handleFileSelection(e.target.files);
+  e.target.value = '';
+};
+el('filesInput').onchange = e => {
+  handleFileSelection(e.target.files);
+  e.target.value = '';
+};
+
+const dropZone = el('dropZone');
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.classList.add('is-dragover');
+});
+dropZone.addEventListener('dragleave', e => {
+  if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove('is-dragover');
+});
+dropZone.addEventListener('drop', handleDrop);
+
+el('togglePaste').onclick = () => setPasteOpen(!state.pasteOpen);
+
+let pasteTimer = 0;
+el('pasteArea').addEventListener('input', () => {
+  clearTimeout(pasteTimer);
+  pasteTimer = setTimeout(() => {
+    const raw = el('pasteArea').value;
+    setItems(GapEngine.parseInputText(raw), false);
+  }, 180);
+});
+
+el('applyPaste').onclick = () => {
+  clearTimeout(pasteTimer);
+  const raw = el('pasteArea').value;
+  setItems(GapEngine.parseInputText(raw), true);
+};
+
+el('loadSample').onclick = () => {
+  el('pasteArea').value = GapEngine.SAMPLE_LIST;
+  setItems(GapEngine.parseInputText(GapEngine.SAMPLE_LIST), true);
+};
+
+for (const id of ['kpiAll', 'kpiMissing', 'kpiDuplicates', 'kpiOutliers']) {
+  const btn = el(id);
+  btn.onclick = () => {
+    const next = btn.dataset.filter || 'all';
+    state.filter = state.filter === next && next !== 'all' ? 'all' : next;
+    renderReport();
+  };
+}
+
+el('modeTags').onclick = () => {
+  state.showFilenames = false;
+  syncOptionControls();
+  if (state.report) renderReport();
+};
+
+el('modeNames').onclick = () => {
+  state.showFilenames = true;
+  syncOptionControls();
+  if (state.report) renderReport();
+};
+
+el('quickRange').onchange = () => {
+  const val = el('quickRange').value;
+  state.rangeStart = val === 'one' || val === 'zero' ? val : 'auto';
+  prefs.rangeStart = state.rangeStart;
+  savePrefs(prefs);
+  runAnalysis();
+};
+
+el('copyReport').onclick = async () => {
+  if (!state.report) return;
+  await copyTextSafe(buildTextReport(), tdict().toastCopied);
+};
+
+el('exportTxt').onclick = () => {
+  if (!state.report) return;
+  downloadBlob(buildTextReport(), 'gap-checker-report.txt', 'text/plain;charset=utf-8');
+  showToast(tdict().toastExportedTxt);
+};
+
+el('exportCsv').onclick = () => {
+  if (!state.report) return;
+  downloadBlob(GapEngine.formatReportCsv(state.report), 'gap-checker-report.csv', 'text/csv;charset=utf-8');
+  showToast(tdict().toastExportedCsv);
+};
+
+el('clearAll').onclick = () => {
+  clearTimeout(pasteTimer);
+  el('pasteArea').value = '';
+  state.items = [];
+  state.report = null;
+  state.filter = 'all';
+  runAnalysis();
+  showToast(tdict().toastCleared);
+};
+
+el('optIgnoreNoise').onchange = () => {
+  prefs.ignoreNoise = el('optIgnoreNoise').checked;
+  savePrefs(prefs);
+  runAnalysis();
+};
+
+el('optGroupByDir').onchange = () => {
+  prefs.groupByDir = el('optGroupByDir').checked;
+  savePrefs(prefs);
+  runAnalysis();
+};
+
+el('optShowNames').onchange = () => {
+  prefs.showFilenames = el('optShowNames').checked;
+  state.showFilenames = prefs.showFilenames;
+  savePrefs(prefs);
+  syncOptionControls();
+  if (state.report) renderReport();
+};
+
+el('shareBtn').onclick = async () => {
+  const t = tdict();
+  const shareUrl = location.protocol === 'file:' ? 'https://peterkuo.github.io/gap-checker/' : location.href.split('#')[0];
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t.appTitle, url: shareUrl });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  await copyTextSafe(shareUrl, t.toastShareCopied);
+};
+
+// Keep unused reference-safe state hooks clean
+syncOptionControls();
+translate();
 </script>
 </body>
 </html>

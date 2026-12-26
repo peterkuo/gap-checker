@@ -1,45 +1,42 @@
-# gap-checker
+# Gap Checker
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+A local, offline-ready web app for detecting missing, duplicate, and non-sequential file numbers from folders, multi-file selections, or pasted filename lists.
 
-## Page views
+- Live app: https://peterkuo.github.io/gap-checker/ (pending initial GitHub Pages publication)
+- Directory: https://peterkuo.github.io/webApps/
+- Source: https://github.com/peterkuo/gap-checker
 
-On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/gap-checker/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+## Features
 
-## Updates and offline use
+- Drop entire folders (including subfolders) or multiple files — **filenames only, never reads file contents, zero uploads**.
+- Paste filename or path lists directly with live updates.
+- Automatically clusters multiple prefix and zero-padding sequence patterns (e.g., comics, camera photos, invoices, TV episodes like `S01E01.mkv`).
+- Collapses consecutive missing numbers into compact ranges (e.g., `#042`, `#105–108`) with O(n log n) range arithmetic so even huge gaps never freeze the browser.
+- Flags duplicate sequence numbers, inconsistent zero-padding, and unmatched / non-sequential files separately.
+- Optional system noise filtering (`.DS_Store`, `Thumbs.db`, `desktop.ini`, `._*`), per-subfolder grouping toggle, and start-from-min / 1 / 0 selector.
+- One-click copy, TXT export, and UTF-8 BOM CSV export (with spreadsheet formula-injection protection).
+- Includes a one-click sample list to preview detection instantly.
+- Works fully offline as an installed web app or standalone downloadable `offline.html`.
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
+## Privacy
 
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
+All processing happens entirely in your browser. Dropped folders and files are inspected by filename only; contents are never opened or uploaded. Local preferences are stored only in `localStorage`. On the official GitHub Pages URL, a privacy-friendly GoatCounter pixel counts online page views with a fixed path and title only (no parameters, filenames, or user input).
 
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
+## Languages
 
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
-
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
-
-## Version history
-
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
+`v001 · Beta` provides full English (`en`) and Traditional Chinese (`zh-TW`) UI with automatic English fallback for the other 16 selector entries. All 18 localized public directory names are configured in `tools/directory-names.json`.
 
 ## Development
 
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
+Requires Node.js 22.15+ (or 24.x) and Git:
 
 ```sh
+node tools/icons.mjs
 node tools/prepare-preview.mjs
 node --test tools/verify.mjs
 node tools/preview.mjs
 ```
 
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
+## License
 
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
-
-## Author and license
-
-I write under the pen name TaiOne, which sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.
-
-[MIT License](LICENSE) · [Handoff](docs/HANDOFF.md)
+MIT License — © 2026 TaiOne.
